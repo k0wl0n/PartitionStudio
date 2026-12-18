@@ -99,7 +99,7 @@ const REASONS: [(&str, Color32, &str, &str); 6] = [
     ("🗑", PURPLE, "Clean-up you can undo", "Files are moved to the Recycle Bin, never wiped, and Windows and system folders can't be selected."),
     ("🔔", ORANGE, "Alerts that stay quiet", "You choose which problems pop up and how often the same alert may repeat, so a warm drive doesn't flood the log."),
     ("❤", RED, "Health at a glance", "One health and performance score per drive, explained in plain words, with the raw S.M.A.R.T. values one tap away."),
-    ("⏱", TEAL, "Light and private", "A single program with no installer, no account and no network use. Settings and history stay in your own app data folder."),
+    ("⏱", TEAL, "Light and private", "One program file that runs with or without installing, with no account and no network use. Settings and history stay in your own app data folder."),
 ];
 
 const PROMISES: [&str; 5] = [
