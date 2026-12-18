@@ -154,7 +154,7 @@ Download `PartitionStudio-<version>-windows-x64.zip`, unzip it anywhere and run 
 Each release has a `SHA256SUMS.txt`. In PowerShell:
 
 ```powershell
-Get-FileHash .\PartitionStudio-0.1.0-windows-x64.msi -Algorithm SHA256
+Get-FileHash .\PartitionStudio-0.2.0-windows-x64.msi -Algorithm SHA256
 ```
 
 The hash must match the line for that file. Releases built by GitHub Actions also carry a build provenance
