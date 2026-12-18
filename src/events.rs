@@ -251,7 +251,9 @@ pub fn wants_popup(s: &Settings, level: Level, kind: Kind) -> bool {
 
 /// Records an event, saves it, and shows a pop-up when the settings ask for one.
 pub fn record_kind(level: Level, kind: Kind, drive: &str, text: impl Into<String>) {
-    if is_quiet() {
+    // With two copies running (the tray copy and a window opened as administrator), both watch the
+    // drives; only one reports, so nothing is logged or popped up twice.
+    if is_quiet() || (kind != Kind::General && !reports_drive_events()) {
         return;
     }
     let event = Event { stamp: local_time(), level, drive: drive.to_string(), text: text.into() };
@@ -263,7 +265,8 @@ pub fn record_kind(level: Level, kind: Kind, drive: &str, text: impl Into<String
             let _ = writeln!(file, "{line}");
         }
     }
-    if wants_popup(&settings(), level, kind) {
+    let s = settings();
+    if wants_popup(&s, level, kind) && popup_due(level, kind, drive, s.repeat_minutes) {
         crate::tray::notify(&format!("{} — {}", level.name(), event.drive), &event.text, level == Level::Critical);
     }
     if let Ok(mut log) = log_cell().lock() {
@@ -272,6 +275,75 @@ pub fn record_kind(level: Level, kind: Kind, drive: &str, text: impl Into<String
             let extra = log.len() - KEEP_EVENTS;
             log.drain(..extra);
         }
+    }
+}
+
+/// One pop-up per drive and topic within the repeat time (Settings › Monitoring › Repeat alerts),
+/// so a drive that keeps changing doesn't fill the screen; every event is still logged.
+/// Critical problems always pop up.
+fn popup_due(level: Level, kind: Kind, drive: &str, repeat_minutes: u32) -> bool {
+    static LAST: OnceLock<Mutex<std::collections::HashMap<(String, u8), std::time::Instant>>> = OnceLock::new();
+    let mut last = match LAST.get_or_init(Default::default).lock() {
+        Ok(last) => last,
+        Err(_) => return true,
+    };
+    popup_due_in(&mut last, level, kind, drive, std::time::Duration::from_secs(repeat_minutes as u64 * 60), std::time::Instant::now())
+}
+
+fn popup_due_in(
+    last: &mut std::collections::HashMap<(String, u8), std::time::Instant>,
+    level: Level,
+    kind: Kind,
+    drive: &str,
+    quiet: std::time::Duration,
+    now: std::time::Instant,
+) -> bool {
+    let key = (drive.to_string(), kind as u8);
+    let recent = last.get(&key).map(|at| now.duration_since(*at) < quiet).unwrap_or(false);
+    if recent && level != Level::Critical {
+        return false;
+    }
+    last.insert(key, now);
+    true
+}
+
+/// Whether this copy of the program reports drive events. The first copy to ask takes a named
+/// mutex and keeps it while it runs; when it closes, the next copy to ask takes over.
+fn reports_drive_events() -> bool {
+    #[cfg(windows)]
+    {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        static OWNER: AtomicBool = AtomicBool::new(false);
+        if OWNER.load(Ordering::Relaxed) {
+            return true;
+        }
+        #[link(name = "kernel32")]
+        extern "system" {
+            fn CreateMutexW(attributes: *const std::ffi::c_void, initial_owner: i32, name: *const u16) -> *mut std::ffi::c_void;
+            fn GetLastError() -> u32;
+            fn CloseHandle(handle: *mut std::ffi::c_void) -> i32;
+        }
+        const ERROR_ALREADY_EXISTS: u32 = 183;
+        let name: Vec<u16> = "Local\\PartitionStudio.DriveEvents".encode_utf16().chain(std::iter::once(0)).collect();
+        // SAFETY: the name is a valid NUL-terminated string. A copy at another privilege level may make
+        // the mutex unopenable (null handle), which also means another copy reports.
+        unsafe {
+            let handle = CreateMutexW(std::ptr::null(), 0, name.as_ptr());
+            if handle.is_null() {
+                return false;
+            }
+            if GetLastError() == ERROR_ALREADY_EXISTS {
+                CloseHandle(handle);
+                return false;
+            }
+        }
+        // The handle stays open for the life of the program: that is what marks this copy as the reporter.
+        OWNER.store(true, Ordering::Relaxed);
+        true
+    }
+    #[cfg(not(windows))]
+    {
+        true
     }
 }
 
@@ -371,4 +443,24 @@ pub fn set_start_with_windows(on: bool) -> Result<(), String> {
         reg(&["delete", RUN_KEY, "/v", RUN_VALUE, "/f"])
     };
     if ok { Ok(()) } else { Err("Windows did not accept the change.".into()) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashMap;
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn pop_ups_for_one_drive_and_topic_wait_for_the_repeat_time() {
+        let mut last = HashMap::new();
+        let start = Instant::now();
+        let quiet = Duration::from_secs(300);
+        assert!(popup_due_in(&mut last, Level::Warning, Kind::Temperature, "SSD", quiet, start));
+        assert!(!popup_due_in(&mut last, Level::Warning, Kind::Temperature, "SSD", quiet, start + Duration::from_secs(60)));
+        assert!(popup_due_in(&mut last, Level::Warning, Kind::Health, "SSD", quiet, start + Duration::from_secs(60)), "another topic");
+        assert!(popup_due_in(&mut last, Level::Warning, Kind::Temperature, "USB", quiet, start + Duration::from_secs(60)), "another drive");
+        assert!(popup_due_in(&mut last, Level::Critical, Kind::Temperature, "SSD", quiet, start + Duration::from_secs(90)), "critical always shows");
+        assert!(popup_due_in(&mut last, Level::Warning, Kind::Temperature, "SSD", quiet, start + Duration::from_secs(400)));
+    }
 }

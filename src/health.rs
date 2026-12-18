@@ -790,7 +790,8 @@ fn log_changes(drive: &DriveState, known: &mut BTreeMap<String, Known>, last_ale
                     if now.band == 2 {
                         record_kind(Level::Critical, Kind::Temperature, &name, format!("Temperature reached {c} °C, your hot level. Improve cooling."));
                     } else {
-                        record_kind(Level::Warning, Kind::Temperature, &name, format!("Temperature rose to {c} °C."));
+                        // Warm is an ordinary working temperature for many SSDs: logged, but not worth a pop-up.
+                        record_kind(Level::Info, Kind::Temperature, &name, format!("Temperature rose to {c} °C (warm)."));
                     }
                 }
             } else if now.band == 0 && before.band > 0 && back_to_normal_is_news(last_alert, &key, before.band) {

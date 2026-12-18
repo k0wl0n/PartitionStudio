@@ -60,9 +60,14 @@ rights; the page offers "Restart as Administrator". Monitoring files (`temperatu
 **notifications** (on/off, warnings or only critical, separate switches for health, temperature and drives coming and
 going, a test button); **start-up and background** (start with Windows, tray icon on/off, keep running when closed,
 which page opens first); **monitoring** (check every 5 s – 5 min, automatic or custom warm/hot temperatures, health
-alert level, how often the same temperature alert may repeat: every change, 1, 5 (default), 15, 30 or 60 minutes);
+alert level, how often alerts may repeat: every change, 1, 5 (default), 15, 30 or 60 minutes);
 **data** (clear the event log, open the data folder, reset). Temperature alerts also use a 3 °C margin before a
 drive counts as cooled down, so a drive sitting at a level doesn't flood the log.
+
+**Keeping pop-ups quiet:** a drive turning warm is only logged; pop-ups come for its hot level, health problems and
+(when switched on) drives coming and going. Each drive and topic gets at most one pop-up per repeat time, except
+critical problems. With two copies running (the tray copy and a window opened as administrator), only one of them
+logs and pops up drive events.
 
 **About page** (More › Help › About Partition Studio): the three tools with buttons to open each, a comparison
 with typical partition managers, space analyzers and health monitors (by category, no product names), why this

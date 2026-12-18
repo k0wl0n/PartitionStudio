@@ -248,7 +248,7 @@ impl SettingsPage {
                         row(ui, "Drive health", "Health drops, new bad sectors or media errors, critical warnings.", false, |ui| {
                             switch(ui, &mut s.notify_health, enabled);
                         });
-                        row(ui, "Temperature", "When a drive gets warm or reaches its hot level.", false, |ui| {
+                        row(ui, "Temperature", "When a drive reaches its hot level. Warm is only logged.", false, |ui| {
                             switch(ui, &mut s.notify_temperature, enabled);
                         });
                         row(ui, "Drives connected or removed", "Also for USB drives coming and going.", false, |ui| {
@@ -315,7 +315,7 @@ impl SettingsPage {
                         row(ui, "Reload when drives change", "Plugging in or removing a drive reads the disks again by itself. Queued changes are never thrown away.", false, |ui| {
                             switch(ui, &mut s.auto_reload, true);
                         });
-                        row(ui, "Repeat temperature alerts", "A drive hovering at a level is logged at most once in this time.", false, |ui| {
+                        row(ui, "Repeat alerts", "At most one pop-up per drive and topic in this time. Critical problems always show.", false, |ui| {
                             let label = REPEATS.iter().find(|(v, _)| *v == s.repeat_minutes).map(|(_, l)| *l).unwrap_or("5 minutes");
                             egui::ComboBox::from_id_salt("repeat").selected_text(label).width(130.0).show_ui(ui, |ui| {
                                 for (value, text) in REPEATS {
@@ -323,7 +323,7 @@ impl SettingsPage {
                                 }
                             });
                         });
-                        row(ui, "Warm temperature", "Above this a drive turns orange and a warning is logged.", false, |ui| {
+                        row(ui, "Warm temperature", "Above this a drive turns orange and it's noted in the log, without a pop-up.", false, |ui| {
                             temperature_control(ui, &mut s.warm_celsius, "Automatic (50 °C)", 50);
                         });
                         row(ui, "Hot temperature", "Above this a drive turns red and a critical alert is logged.", false, |ui| {
