@@ -1,0 +1,58 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+  <!--
+    Per machine, in Program Files\Partition Studio: the app manages disks and runs as administrator, so the
+    installer is elevated too and can close a running (elevated) copy before replacing or removing it.
+  -->
+  <Package Name="Partition Studio" Manufacturer="Partition Studio" Version="$(var.ProductVersion)"
+           UpgradeCode="5B0C61E2-3F7A-4C1D-9B8E-2A6D4F1C7E93" Scope="perMachine" Language="1033">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Partition Studio is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="PartitionStudio.ico" SourceFile="..\target\release\partition-studio.ico" />
+    <Property Id="ARPPRODUCTICON" Value="PartitionStudio.ico" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Partition Studio" />
+    </StandardDirectory>
+
+    <Component Id="Program" Directory="INSTALLFOLDER">
+      <File Id="ProgramExe" Source="!(bindpath.Payload)\partition-studio.exe" KeyPath="yes" />
+    </Component>
+
+    <!-- Windows Installer wants a shortcut's component keyed under HKCU (ICE43). -->
+    <Component Id="StartMenuShortcut" Directory="ProgramMenuFolder">
+      <Shortcut Id="StartMenuShortcut" Name="Partition Studio" Description="Partitions, disk space and drive health"
+                Target="[INSTALLFOLDER]partition-studio.exe" WorkingDirectory="INSTALLFOLDER" />
+      <RegistryValue Root="HKCU" Key="Software\Partition Studio\Installer" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+      <RemoveRegistryKey Root="HKCU" Key="Software\Partition Studio" Action="removeOnUninstall" />
+    </Component>
+
+    <!-- A running copy (it may sit in the notification area) is closed before its file is replaced or removed. -->
+    <util:CloseApplication Id="CloseRunningApp" Target="partition-studio.exe" TerminateProcess="1" RebootPrompt="no" />
+
+    <!--
+      Settings › Start with Windows writes a per-user Run entry; uninstalling removes it. Immediate custom actions
+      run as the signed-in user, so reg.exe sees their HKCU. Settings and history in %APPDATA% stay.
+    -->
+    <SetProperty Id="WixQuietExecCmdLine" Before="RemoveStartWithWindows" Sequence="execute"
+                 Value="&quot;[System64Folder]reg.exe&quot; delete &quot;HKCU\Software\Microsoft\Windows\CurrentVersion\Run&quot; /v &quot;Partition Studio&quot; /f"
+                 Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+    <CustomAction Id="RemoveStartWithWindows" DllEntry="WixQuietExec" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)"
+                  Execute="immediate" Return="ignore" />
+    <CustomAction Id="OpenApp" FileRef="ProgramExe" ExeCommand="" Return="asyncNoWait" />
+    <InstallExecuteSequence>
+      <Custom Action="RemoveStartWithWindows" Before="InstallValidate" Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+    </InstallExecuteSequence>
+
+    <WixVariable Id="WixUILicenseRtf" Value="License.rtf" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Open Partition Studio" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <UI>
+      <ui:WixUI Id="WixUI_Minimal" />
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="OpenApp"
+               Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed" />
+    </UI>
+  </Package>
+</Wix>

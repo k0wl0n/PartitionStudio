@@ -1,0 +1,60 @@
+name: release
+
+# Push a tag that matches the version in Cargo.toml (for example v0.2.0) to build the Windows downloads
+# and publish them as a GitHub release. Unsigned: with a code-signing certificate, sign the exe and MSI here.
+on:
+  push:
+    tags: ['v*']
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check the tag matches Cargo.toml
+        id: version
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
+          if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "Tag $env:GITHUB_REF_NAME doesn't match Cargo.toml version $version" }
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      # rustup installs the toolchain pinned in rust-toolchain.toml.
+      - name: Test
+        run: cargo test --release --locked
+
+      - name: Build the installer and zip
+        shell: pwsh
+        run: ./scripts/publish.ps1
+
+      - name: Record build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            artifacts/PartitionStudio-${{ steps.version.outputs.version }}-windows-x64.msi
+            artifacts/PartitionStudio-${{ steps.version.outputs.version }}-windows-x64.zip
+
+      - name: Publish the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create $env:GITHUB_REF_NAME --verify-tag --title "Partition Studio $env:GITHUB_REF_NAME" --generate-notes `
+            "artifacts/PartitionStudio-$env:VERSION-windows-x64.msi" `
+            "artifacts/PartitionStudio-$env:VERSION-windows-x64.zip" `
+            artifacts/SHA256SUMS.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

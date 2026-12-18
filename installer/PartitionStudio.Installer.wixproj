@@ -1,0 +1,17 @@
+<Project Sdk="WixToolset.Sdk/7.0.1">
+  <!-- Built by scripts/publish.ps1, which passes PayloadDir (the folder with partition-studio.exe) and ProductVersion. -->
+  <PropertyGroup>
+    <OutputName>PartitionStudio</OutputName>
+    <Platform Condition="'$(Platform)' == ''">x64</Platform>
+    <!-- The project accepts the WiX Open Source Maintenance Fee EULA (no fee for this free, non-commercial app). -->
+    <AcceptEula>wix7</AcceptEula>
+    <ProductVersion Condition="'$(ProductVersion)' == ''">0.0.0</ProductVersion>
+    <DefineConstants>ProductVersion=$(ProductVersion)</DefineConstants>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <BindPath Include="$(PayloadDir)" BindName="Payload" />
+    <PackageReference Include="WixToolset.UI.wixext" Version="[7.0.1]" />
+    <PackageReference Include="WixToolset.Util.wixext" Version="[7.0.1]" />
+  </ItemGroup>
+</Project>
