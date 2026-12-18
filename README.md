@@ -41,7 +41,9 @@ dry run, so you can explore your real layout without risk.
 - Disk cards with a storage bar and a row per partition: capacity, used, unused, file system, type and status.
 - Create, delete, format, resize, split, change label or drive letter, hide/unhide, set active, and initialize or
   convert an empty disk between MBR and GPT. All of these work on real disks.
-- Merge, extend, move, copy, wipe, align and file-system conversions can be planned and previewed as practice.
+- Copy a partition (NTFS, FAT32, exFAT, FAT) into free space on the same or another disk, even while it is in use:
+  the source is only read, from a snapshot, and the copy is checked block by block before it is kept.
+- Merge, extend, move, wipe, align and file-system conversions can be planned and previewed as practice.
   They are not applied to real disks yet.
 - Changes queue up with **Undo** and **Discard**. **Apply** runs them one at a time through Windows' own storage
   commands, stops at the first failure and reads the disks again.
@@ -88,7 +90,8 @@ their own area. This table shows where each one stands.
 | **Open source** | ✅ | ❌ | ❌ | ❌ | WinDirStat ✅ · WizTree ❌ |
 | **Partitions** | | | | | |
 | Create, delete, format, resize, split | ✅ | ✅ | ✅ | ❌ | ❌ |
-| Merge, move, extend, copy | 🟡 Preview only | ✅ | ✅ | ❌ | ❌ |
+| Copy partition | ✅ | ✅ | ✅ | ❌ | ❌ |
+| Merge, move, extend | 🟡 Preview only | ✅ | ✅ | ❌ | ❌ |
 | Migrate OS to SSD / clone system disk | ❌ | ❌ | ✅ | ❌ | ❌ |
 | Convert MBR ↔ GPT | 🟡 Empty disks | ✅ Data disks | ✅ Including the OS disk | ❌ | ❌ |
 | Data and partition recovery | ❌ | ❌ | ✅ | ❌ | ❌ |

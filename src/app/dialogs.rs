@@ -267,7 +267,11 @@ impl PartitionApp {
                 let _ = tx.send(ApplyEvent::Started(index, description));
                 repaint.request_repaint();
                 for step in &steps {
-                    if let Err(error) = real::run(step) {
+                    let mut report = |fraction: f32, note: &str| {
+                        let _ = tx.send(ApplyEvent::Progress(fraction, note.to_string()));
+                        repaint.request_repaint();
+                    };
+                    if let Err(error) = real::run(step, &mut report) {
                         let _ = tx.send(ApplyEvent::Failed(index, error));
                         repaint.request_repaint();
                         return;
@@ -995,19 +999,21 @@ impl PartitionApp {
                     }
                 } else if start && real_mode {
                     self.start_real_apply(ctx);
-                    dialog = Dialog::ApplyingReal { current: 0, total: self.pending.len(), text: String::new(), failed: None, finished: false };
+                    dialog = Dialog::ApplyingReal { current: 0, total: self.pending.len(), text: String::new(), step: None, failed: None, finished: false };
                 } else if start {
                     dialog = Dialog::Applying { done: 0, total: self.pending.len(), progress: 0.0 };
                 }
             }
-            Dialog::ApplyingReal { current, total, text, failed, finished } => {
+            Dialog::ApplyingReal { current, total, text, step, failed, finished } => {
                 if let Some(rx) = &self.apply_events {
                     while let Ok(event) = rx.try_recv() {
                         match event {
                             ApplyEvent::Started(index, description) => {
                                 *current = index;
                                 *text = description;
+                                *step = None;
                             }
+                            ApplyEvent::Progress(fraction, note) => *step = Some((fraction, note)),
                             ApplyEvent::Failed(index, error) => {
                                 *current = index;
                                 *failed = Some(error);
@@ -1036,11 +1042,15 @@ impl PartitionApp {
                     self.source_note = "Reading your disks…".into();
                     dialog = Dialog::Message { title: "Apply Pending Operation(s)...".into(), text: message };
                 } else {
-                    let (now, all, label) = (*current, *total, text.clone());
+                    let (now, all, label, within) = (*current, *total, text.clone(), step.clone());
                     modal(ctx, "Applying to Real Disks…", 480.0, |ui| {
                         ui.label(RichText::new(format!("{} of {} pending operations.", now + 1, all)).strong());
                         ui.label(label);
-                        ui.add(egui::ProgressBar::new(now as f32 / all.max(1) as f32).animate(true));
+                        let fraction = within.as_ref().map(|(f, _)| *f).unwrap_or(0.0);
+                        ui.add(egui::ProgressBar::new((now as f32 + fraction) / all.max(1) as f32).animate(true));
+                        if let Some((_, note)) = within {
+                            ui.label(RichText::new(note).size(12.0).color(DETAIL_TEXT));
+                        }
                         ui.label(RichText::new("Please don't close the program or turn off the computer.").size(12.0).color(DETAIL_TEXT));
                     });
                 }

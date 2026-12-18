@@ -80,10 +80,13 @@ files are deleted. `--quiet` installs or uninstalls without a window, and `--all
 - `make-setup.cmd` – builds `dist/PartitionStudio-Setup.exe`.
 - `installer/` – the WiX MSI project (`Package.wxs`, `License.rtf` with the terms from `src/app/dialogs.rs`).
 - `scripts/publish.ps1` – builds the MSI, zip and checksums; `scripts/test-installer.ps1` – checks install and uninstall.
+- `scripts/test-copy-partition.ps1` – checks Copy Partition on two throwaway VHDX disks (administrator terminal); it
+  refuses any disk that isn't one of its own virtual disks.
 - `.github/workflows/release.yml` – publishes a GitHub release when a `v*` tag is pushed.
 - `docs/` – the user guide, this file, and the README pictures in `docs/images/` (screenshots taken with `--screenshot` on practice disks).
 - `src/tray.rs` – the notification-area icon, its menu and pop-ups.
 - `src/real.rs` – Real Disk Mode: plans queued changes as Windows storage commands and runs them.
+- `src/copy_part.rs` – Copy Partition on real disks: snapshot or lock the source, verified block copy into a new partition.
 - `src/app/dialogs.rs` – operation dialogs; `src/app/widgets.rs` – small drawing helpers (capsules, cards, dialogs); `src/app/theme.rs` – the colour, radius and type-size palette.
 - `build.rs` – lets a rebuild succeed while the previous build is still running (e.g. in the tray): a locked
   `partition-studio.exe` (and its `deps/partition_studio.exe` twin) is renamed to `…in-use-N.exe`, and those copies

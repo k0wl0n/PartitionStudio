@@ -30,7 +30,9 @@ elevated). Operations queue freely; only **Apply** asks for agreement: a short l
 box ("I understand the consequences…") that unlocks **Apply to Disks**, and the full terms on request (you
 act knowingly, the app gives no warranty and isn't responsible, re-check every change). System, boot, EFI,
 reserved and recovery partitions are always protected, and riskier
-changes (merge, extend, move, copy, wipe, conversions) stay practice-only.
+changes (merge, extend, move, wipe, conversions) stay practice-only. Copy Partition works on real disks when the
+copy is as large as the partition: the source is only read (NTFS from a snapshot, so it may be in use), and the
+copy goes into a new partition and is checked before it is kept.
 
 **Disk Analyzer page** (📊 tab at the top, More › Tools, or a partition's tools): a dedicated page in
 the same style as the Partitions page. It lists your drives with used/free bars and a Scan button, plus a no-typing folder picker. A scan

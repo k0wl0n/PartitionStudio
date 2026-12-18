@@ -2,6 +2,7 @@
 
 mod analyzer;
 mod ata;
+mod copy_part;
 mod events;
 mod app;
 mod drive_watch;

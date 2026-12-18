@@ -57,6 +57,8 @@ struct Pending {
 /// Progress messages from the thread that applies changes to real disks.
 pub(crate) enum ApplyEvent {
     Started(usize, String),
+    /// How far the running operation has got (0 to 1), with a short note.
+    Progress(f32, String),
     Failed(usize, String),
     Finished,
 }
@@ -206,7 +208,7 @@ pub(crate) enum Dialog {
     /// `agreed`: the consequences box is ticked (needed for real disks); `show_terms`: the full terms are open.
     ApplyConfirm { agreed: bool, show_terms: bool },
     Applying { done: usize, total: usize, progress: f32 },
-    ApplyingReal { current: usize, total: usize, text: String, failed: Option<String>, finished: bool },
+    ApplyingReal { current: usize, total: usize, text: String, step: Option<(f32, String)>, failed: Option<String>, finished: bool },
     /// Turning on Real Disk Mode without administrator rights: offers the restart that gets them.
     UnlockReal { error: String },
     ReloadConfirm,
