@@ -3,3 +3,8 @@
 /artifacts/
 /installer/bin/
 /installer/obj/
+# Local research notes, kept out of the repository
+/MECHANICS.md
+/mechanics.json
+/GAPS.md
+/shots/

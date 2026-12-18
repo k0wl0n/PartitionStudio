@@ -360,7 +360,7 @@ pub fn align_down(value: u64) -> u64 {
     value / ALIGNMENT * ALIGNMENT
 }
 
-/// Same rule as the original: divide by 1024 until the next unit would drop below 1,
+/// Divides by 1024 until the next unit would drop below 1,
 /// show two decimals and drop a trailing ".00".
 pub fn size_text(bytes: u64) -> String {
     let kb = bytes as f64 / 1024.0;

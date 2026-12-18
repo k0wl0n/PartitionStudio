@@ -18,7 +18,7 @@ use crate::ops::OpResult;
 use crate::real::{self, RealStep};
 use widgets::*;
 
-// Partition colours are the theme's accents; the original's legend order is kept.
+// Partition colours are the theme's accents, in a fixed legend order.
 pub const COLOR_PRIMARY: Color32 = theme::BLUE;
 pub const COLOR_LOGICAL: Color32 = theme::CYAN;
 pub const COLOR_SIMPLE: Color32 = theme::GREEN;
